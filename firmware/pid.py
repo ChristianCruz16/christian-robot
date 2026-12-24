@@ -1,8 +1,15 @@
 class PIDController:
-    def __init__(self, kp, ki, kd):
+    def __init__(
+        self, kp, ki, kd,
+        output_min=-100.0,
+        output_max=100.0
+    ):
         self.kp = kp
         self.ki = ki
         self.kd = kd
+
+        self.output_min = output_min
+        self.output_max = output_max
 
         self.integral = 0.0
         self.previous_error = 0.0
@@ -23,6 +30,11 @@ class PIDController:
         ) / dt
 
         output = proportional + integral + derivative
+
+        output = max(
+            self.output_min,
+            min(self.output_max, output)
+        )
 
         self.previous_error = error
 
