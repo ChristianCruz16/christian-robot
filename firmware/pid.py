@@ -22,15 +22,40 @@ class PIDController:
 
         proportional = self.kp * error
 
-        self.integral += error * dt
-        integral = self.ki * self.integral
-
         derivative = self.kd * (
             error - self.previous_error
         ) / dt
 
-        output = proportional + integral + derivative
+        # Kandidat nilai integral
+        candidate_integral = self.integral + error * dt
 
+        raw_output = (
+            proportional
+            + self.ki * candidate_integral
+            + derivative
+        )
+
+        # Conditional integration anti-windup
+        upper_windup = (
+            raw_output > self.output_max
+            and self.ki * error > 0
+        )
+
+        lower_windup = (
+            raw_output < self.output_min
+            and self.ki * error < 0
+        )
+
+        if not (upper_windup or lower_windup):
+            self.integral = candidate_integral
+
+        output = (
+            proportional
+            + self.ki * self.integral
+            + derivative
+        )
+
+        # Saturasi output
         output = max(
             self.output_min,
             min(self.output_max, output)
